@@ -1,0 +1,331 @@
+﻿@page "/admin/products"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@using CustomerManagement.Data
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<CustomerDbContext> DbFactory
+@inject FileUploadService UploadService
+@implements IDisposable
+
+<div class="container py-4" dir="@Loc.Direction">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>@Loc["Products"]</h3>
+        <button class="btn btn-primary" @onclick="StartAdd">+ @Loc["AddNew"]</button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    @if (editingProduct != null)
+    {
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <h5>@(editingProduct.Id == 0 ? Loc["AddNew"] : Loc["Edit"])</h5>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-4">
+                        <label class="form-label">الاسم بالعربية *</label>
+                        <input class="form-control" @bind="editingProduct.NameAr" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Name (English) *</label>
+                        <input class="form-control" @bind="editingProduct.NameEn" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Nom (Français) *</label>
+                        <input class="form-control" @bind="editingProduct.NameFr" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">الوصف بالعربية</label>
+                        <textarea class="form-control" rows="2" @bind="editingProduct.DescriptionAr"></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Description (English)</label>
+                        <textarea class="form-control" rows="2" @bind="editingProduct.DescriptionEn"></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Description (Français)</label>
+                        <textarea class="form-control" rows="2" @bind="editingProduct.DescriptionFr"></textarea>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">@Loc["Categories"] *</label>
+                        <select class="form-select" @bind="editingProduct.CategoryId">
+                            <option value="0">-- Select --</option>
+                            @foreach (var c in categories)
+                            {
+                                <option value="@c.Id">@Loc.GetLocalized(c.NameAr, c.NameEn, c.NameFr)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@Loc["Price"]</label>
+                        <input type="number" step="0.01" class="form-control" @bind="editingProduct.Price" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="activeSwitch" @bind="editingProduct.IsActive" />
+                            <label class="form-check-label" for="activeSwitch">@Loc["Active"]</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Thumbnail (Replace deletes old)</label>
+                        <InputFile OnChange="OnThumbnailSelected" class="form-control" accept="image/*" />
+                        @if (!string.IsNullOrEmpty(editingProduct.ThumbnailPath))
+                        {
+                            <img src="@editingProduct.ThumbnailPath" class="mt-2 rounded border" style="height:70px; object-fit:cover;" />
+                        }
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Detail Images (Multiple)</label>
+                        <InputFile OnChange="OnDetailImagesSelected" multiple class="form-control" accept="image/*" />
+                        @if (editingProduct.Images.Any())
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                @foreach (var img in editingProduct.Images)
+                                {
+                                    <div class="position-relative">
+                                        <img src="@img.ImagePath" class="rounded border" style="height:60px; width:60px; object-fit:cover;" />
+                                        <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1"
+                                                @onclick="() => RemoveDetailImage(img)">×</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@Loc["Video"] (Optional)</label>
+                        <InputFile OnChange="OnVideoSelected" class="form-control" accept="video/*" />
+                        @if (!string.IsNullOrEmpty(editingProduct.VideoPath))
+                        {
+                            <div class="mt-2 small text-success">Video attached ✓</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button class="btn btn-success" disabled="@isSaving" @onclick="SaveProduct">
+                        @(isSaving ? "..." : Loc["Save"])
+                    </button>
+                    <button class="btn btn-secondary" @onclick="CancelEdit">@Loc["Cancel"]</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Image</th>
+                    <th>@Loc["Products"]</th>
+                    <th>@Loc["Categories"]</th>
+                    <th>@Loc["Price"]</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in products)
+                {
+                    <tr>
+                        <td>
+                            @if (!string.IsNullOrEmpty(p.ThumbnailPath))
+                            {
+                                <img src="@p.ThumbnailPath" style="width:55px; height:55px; object-fit:cover;" class="rounded" />
+                            }
+                        </td>
+                        <td>@Loc.GetLocalized(p.NameAr, p.NameEn, p.NameFr)</td>
+                        <td>@(p.Category != null ? Loc.GetLocalized(p.Category.NameAr, p.Category.NameEn, p.Category.NameFr) : "-")</td>
+                        <td>$@p.Price</td>
+                        <td>
+                            <button class="btn btn-sm @(p.IsActive ? "btn-success" : "btn-secondary")"
+                                    @onclick="() => ToggleActive(p)">
+                                @(p.IsActive ? Loc["Active"] : Loc["Hidden"])
+                            </button>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => StartEdit(p)">@Loc["Edit"]</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteProduct(p)">@Loc["Delete"]</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+@code {
+    private List<CustomerManagement.Models.Product> products = new();
+    private List<Category> categories = new();
+    private CustomerManagement.Models.Product? editingProduct;
+    private IBrowserFile? selectedThumbnail;
+    private IBrowserFile? selectedVideo;
+    private List<IBrowserFile> selectedDetailImages = new();
+    private List<ProductImage> imagesToDelete = new();
+    private bool isSaving = false;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.OnLanguageChanged += StateHasChanged;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        categories = await db.Categories.ToListAsync();
+        products = await db.Products.Include(p => p.Category).Include(p => p.Images).ToListAsync();
+    }
+
+    private void StartAdd()
+    {
+        errorMessage = null;
+        selectedThumbnail = null;
+        selectedVideo = null;
+        selectedDetailImages.Clear();
+        imagesToDelete.Clear();
+        editingProduct = new CustomerManagement.Models.Product { IsActive = true, CategoryId = categories.FirstOrDefault()?.Id ?? 0 };
+    }
+
+    private void StartEdit(CustomerManagement.Models.Product p)
+    {
+        errorMessage = null;
+        selectedThumbnail = null;
+        selectedVideo = null;
+        selectedDetailImages.Clear();
+        imagesToDelete.Clear();
+        editingProduct = new CustomerManagement.Models.Product
+        {
+            Id = p.Id,
+            NameAr = p.NameAr,
+            NameEn = p.NameEn,
+            NameFr = p.NameFr,
+            DescriptionAr = p.DescriptionAr,
+            DescriptionEn = p.DescriptionEn,
+            DescriptionFr = p.DescriptionFr,
+            Price = p.Price,
+            IsActive = p.IsActive,
+            ThumbnailPath = p.ThumbnailPath,
+            VideoPath = p.VideoPath,
+            CategoryId = p.CategoryId,
+            Images = p.Images.Select(i => new ProductImage { Id = i.Id, ImagePath = i.ImagePath, ProductId = i.ProductId }).ToList()
+        };
+    }
+
+    private void CancelEdit() => editingProduct = null;
+    private void OnThumbnailSelected(InputFileChangeEventArgs e) => selectedThumbnail = e.File;
+    private void OnVideoSelected(InputFileChangeEventArgs e) => selectedVideo = e.File;
+    private void OnDetailImagesSelected(InputFileChangeEventArgs e) => selectedDetailImages = e.GetMultipleFiles(10).ToList();
+
+    private void RemoveDetailImage(ProductImage img)
+    {
+        editingProduct?.Images.Remove(img);
+        if (img.Id > 0) imagesToDelete.Add(img);
+    }
+
+    private async Task SaveProduct()
+    {
+        if (editingProduct == null) return;
+        if (string.IsNullOrWhiteSpace(editingProduct.NameEn) || editingProduct.CategoryId == 0)
+        {
+            errorMessage = "Please fill product name and select a category.";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = null;
+        try
+        {
+            if (selectedThumbnail != null)
+                editingProduct.ThumbnailPath = await UploadService.ReplaceFileAsync(selectedThumbnail, editingProduct.ThumbnailPath, "thumbnails");
+
+            if (selectedVideo != null)
+                editingProduct.VideoPath = await UploadService.ReplaceFileAsync(selectedVideo, editingProduct.VideoPath, "videos", 100 * 1024 * 1024);
+
+            using var db = await DbFactory.CreateDbContextAsync();
+
+            if (editingProduct.Id == 0)
+            {
+                foreach (var imgFile in selectedDetailImages)
+                {
+                    var path = await UploadService.SaveFileAsync(imgFile, "gallery");
+                    editingProduct.Images.Add(new ProductImage { ImagePath = path });
+                }
+                db.Products.Add(editingProduct);
+            }
+            else
+            {
+                var dbProd = await db.Products.Include(x => x.Images).FirstOrDefaultAsync(x => x.Id == editingProduct.Id);
+                if (dbProd != null)
+                {
+                    dbProd.NameAr = editingProduct.NameAr;
+                    dbProd.NameEn = editingProduct.NameEn;
+                    dbProd.NameFr = editingProduct.NameFr;
+                    dbProd.DescriptionAr = editingProduct.DescriptionAr;
+                    dbProd.DescriptionEn = editingProduct.DescriptionEn;
+                    dbProd.DescriptionFr = editingProduct.DescriptionFr;
+                    dbProd.Price = editingProduct.Price;
+                    dbProd.IsActive = editingProduct.IsActive;
+                    dbProd.CategoryId = editingProduct.CategoryId;
+                    dbProd.ThumbnailPath = editingProduct.ThumbnailPath;
+                    dbProd.VideoPath = editingProduct.VideoPath;
+
+                    foreach (var delImg in imagesToDelete)
+                    {
+                        var existing = dbProd.Images.FirstOrDefault(x => x.Id == delImg.Id);
+                        if (existing != null)
+                        {
+                            UploadService.DeleteFile(existing.ImagePath);
+                            db.ProductImages.Remove(existing);
+                        }
+                    }
+
+                    foreach (var imgFile in selectedDetailImages)
+                    {
+                        var path = await UploadService.SaveFileAsync(imgFile, "gallery");
+                        dbProd.Images.Add(new ProductImage { ImagePath = path });
+                    }
+                }
+            }
+
+            await db.SaveChangesAsync();
+            editingProduct = null;
+            await LoadData();
+        }
+        catch (Exception ex) { errorMessage = ex.Message; }
+        finally { isSaving = false; }
+    }
+
+    private async Task ToggleActive(CustomerManagement.Models.Product p)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var prod = await db.Products.FindAsync(p.Id);
+        if (prod != null)
+        {
+            prod.IsActive = !prod.IsActive;
+            await db.SaveChangesAsync();
+            await LoadData();
+        }
+    }
+
+    private async Task DeleteProduct(CustomerManagement.Models.Product p)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var prod = await db.Products.Include(x => x.Images).FirstOrDefaultAsync(x => x.Id == p.Id);
+        if (prod != null)
+        {
+            UploadService.DeleteFile(prod.ThumbnailPath);
+            UploadService.DeleteFile(prod.VideoPath);
+            foreach (var img in prod.Images) UploadService.DeleteFile(img.ImagePath);
+
+            db.Products.Remove(prod);
+            await db.SaveChangesAsync();
+            await LoadData();
+        }
+    }
+
+    public void Dispose() => Loc.OnLanguageChanged -= StateHasChanged;
+}

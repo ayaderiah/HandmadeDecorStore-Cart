@@ -1,161 +1,85 @@
-﻿
-<div class="madar-nav" dir="rtl">
+﻿@implements IDisposable
+@inject NavigationManager NavigationManager
 
-    @* Brand *@
-    <div class="madar-brand">
-        <div class="madar-brand-icon">
-            ✦
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">@Loc["SiteTitle"]</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> @Loc["SiteTitle"]
+            </NavLink>
         </div>
 
-        <div class="madar-brand-text">
-            <h2>مَدار</h2>
-            <span>MADAR CRM</span>
-        </div>
-    </div>
-
-    @* Workspace label *@
-    <div class="madar-workspace">
-        <span class="madar-workspace-dot"></span>
-
-        <div>
-            <strong>مساحة إدارة العملاء</strong>
-            <small>نظام متكامل لإدارة البيانات</small>
-        </div>
-    </div>
-
-    <div class="madar-nav-section">
-        القائمة الرئيسية
-    </div>
-
-    <nav class="madar-nav-links">
-
-        @* Home page *@
-        <NavLink class="madar-nav-link"
-                 href=""
-                 Match="NavLinkMatch.All">
-
-            <span class="madar-link-icon">⌂</span>
-            <span>الرئيسية</span>
-
-        </NavLink>
-
-        @* Admin only *@
         <AuthorizeView Roles="Admin">
             <Authorized>
-
-                <NavLink class="madar-nav-link"
-                         href="customers">
-
-                    <span class="madar-link-icon">▦</span>
-                    <span>إدارة العملاء</span>
-
-                </NavLink>
-
+                <div class="nav-item px-3 mt-2 text-uppercase small text-white-50">@Loc["AdminDashboard"]</div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="admin/products">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @Loc["Products"]
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="admin/categories">
+                        <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> @Loc["Categories"]
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="admin/inquiries">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @Loc["Inquiries"]
+                    </NavLink>
+                </div>
             </Authorized>
         </AuthorizeView>
 
-        @* Sub Admin only *@
-        <AuthorizeView Roles="SubAdmin">
-            <Authorized>
-
-                <NavLink class="madar-nav-link"
-                         href="manager/customers">
-
-                    <span class="madar-link-icon">▦</span>
-                    <span>عملائي</span>
-
-                </NavLink>
-
-            </Authorized>
-        </AuthorizeView>
-
-        @* Logged-in users *@
         <AuthorizeView>
             <Authorized>
-
-                <div class="madar-nav-section">
-                    حسابي
+                <div class="nav-item px-3 mt-3">
+                    <form action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <button type="submit" class="nav-link">
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> @Loc["Logout"]
+                        </button>
+                    </form>
                 </div>
-
-                <NavLink class="madar-nav-link"
-                         href="Account/Manage">
-
-                    <span class="madar-link-icon">♙</span>
-                    <span>الملف الشخصي</span>
-
-                </NavLink>
-
-                @* Logout form *@
-                <form action="/Account/Logout"
-                      method="post"
-                      class="madar-logout-form">
-
-                    <AntiforgeryToken />
-
-                    <input type="hidden"
-                           name="ReturnUrl"
-                           value="/Account/Login" />
-
-                    <button type="submit"
-                            class="madar-nav-link madar-logout">
-
-                        <span class="madar-link-icon">⇥</span>
-                        <span>تسجيل الخروج</span>
-
-                    </button>
-
-                </form>
-
             </Authorized>
-
             <NotAuthorized>
-
-                <div class="madar-nav-section">
-                    الوصول إلى النظام
+                <div class="nav-item px-3 mt-3">
+                    <NavLink class="nav-link" href="Account/Login">
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> @Loc["Login"]
+                    </NavLink>
                 </div>
-
-                <NavLink class="madar-nav-link"
-                         href="Account/Login">
-
-                    <span class="madar-link-icon">↳</span>
-                    <span>تسجيل الدخول</span>
-
-                </NavLink>
-
-                <NavLink class="madar-nav-link"
-                         href="Account/Register">
-
-                    <span class="madar-link-icon">＋</span>
-                    <span>إنشاء حساب</span>
-
-                </NavLink>
-
             </NotAuthorized>
         </AuthorizeView>
-
     </nav>
-
-    @* Sidebar bottom *@
-    <div class="madar-nav-bottom">
-
-        <div class="madar-help-card">
-
-            <div class="madar-help-icon">✧</div>
-
-            <strong>إدارة أكثر تنظيمًا</strong>
-
-            <p>
-                جميع أدوات إدارة العملاء
-                في مساحة عمل واحدة.
-            </p>
-
-        </div>
-
-        <div class="madar-sidebar-footer">
-            <span>مَدار CRM</span>
-            <span>الإصدار 1.0</span>
-        </div>
-
-    </div>
-
 </div>
+
+@code {
+    private string? currentUrl;
+
+    protected override void OnInitialized()
+    {
+        Loc.OnLanguageChanged += StateHasChanged;
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Loc.OnLanguageChanged -= StateHasChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

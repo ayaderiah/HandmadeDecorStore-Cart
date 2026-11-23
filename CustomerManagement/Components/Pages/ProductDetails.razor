@@ -1,0 +1,139 @@
+﻿@page "/product/{Id:int}"
+@rendermode InteractiveServer
+@using CustomerManagement.Data
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<CustomerDbContext> DbFactory
+@implements IDisposable
+
+<div class="container py-4" dir="@Loc.Direction">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="/" class="btn btn-outline-secondary btn-sm">← @Loc["BackToCatalog"]</a>
+        <div class="d-flex gap-1">
+            <button class="btn btn-sm @(Loc.CurrentLang == "ar" ? "btn-dark" : "btn-outline-dark")" @onclick='() => Loc.SetLanguage("ar")'>العربية</button>
+            <button class="btn btn-sm @(Loc.CurrentLang == "en" ? "btn-dark" : "btn-outline-dark")" @onclick='() => Loc.SetLanguage("en")'>EN</button>
+            <button class="btn btn-sm @(Loc.CurrentLang == "fr" ? "btn-dark" : "btn-outline-dark")" @onclick='() => Loc.SetLanguage("fr")'>FR</button>
+        </div>
+    </div>
+
+    @if (product == null)
+    {
+        <p>Loading...</p>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-md-6">
+                @if (!string.IsNullOrEmpty(selectedImage))
+                {
+                    <img src="@selectedImage" class="img-fluid rounded shadow-sm border w-100 mb-3" style="max-height: 430px; object-fit: cover;" />
+                }
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var imgPath in AllGalleryImages)
+                    {
+                        <img src="@imgPath"
+                             class="rounded border @(selectedImage == imgPath ? "border-primary border-3" : "")"
+                             style="width: 75px; height: 75px; object-fit: cover; cursor: pointer;"
+                             @onclick="() => selectedImage = imgPath" />
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(product.VideoPath))
+                {
+                    <div class="mt-4">
+                        <h6>@Loc["Video"]</h6>
+                        <video controls class="w-100 rounded border" style="max-height: 320px;">
+                            <source src="@product.VideoPath" />
+                        </video>
+                    </div>
+                }
+            </div>
+
+            <div class="col-md-6">
+                <span class="badge bg-secondary mb-2">
+                    @(product.Category != null ? Loc.GetLocalized(product.Category.NameAr, product.Category.NameEn, product.Category.NameFr) : "")
+                </span>
+                <h2 class="fw-bold">@Loc.GetLocalized(product.NameAr, product.NameEn, product.NameFr)</h2>
+                <h4 class="text-primary fw-bold my-3">$@product.Price</h4>
+                <p class="text-muted" style="white-space: pre-line;">@Loc.GetLocalized(product.DescriptionAr, product.DescriptionEn, product.DescriptionFr)</p>
+
+                <hr class="my-4" />
+
+                <div class="card bg-light border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="mb-3">@Loc["AskAboutItem"]</h5>
+                        @if (inquirySent)
+                        {
+                            <div class="alert alert-success">@Loc["InquirySent"]</div>
+                        }
+                        <EditForm Model="inquiry" OnValidSubmit="SubmitInquiry">
+                            <DataAnnotationsValidator />
+                            <div class="mb-2">
+                                <label class="form-label">@Loc["YourName"] *</label>
+                                <InputText class="form-control" @bind-Value="inquiry.CustomerName" />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">@Loc["YourEmail"] *</label>
+                                <InputText class="form-control" @bind-Value="inquiry.CustomerEmail" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">@Loc["YourMessage"] *</label>
+                                <InputTextArea class="form-control" rows="3" @bind-Value="inquiry.Message" />
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">@Loc["SendInquiry"]</button>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private CustomerManagement.Models.Product? product;
+    private string? selectedImage;
+    private Inquiry inquiry = new();
+    private bool inquirySent = false;
+
+    private List<string> AllGalleryImages
+    {
+        get
+        {
+            var list = new List<string>();
+            if (product != null)
+            {
+                if (!string.IsNullOrEmpty(product.ThumbnailPath)) list.Add(product.ThumbnailPath);
+                list.AddRange(product.Images.Select(i => i.ImagePath));
+            }
+            return list;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.OnLanguageChanged += StateHasChanged;
+        using var db = await DbFactory.CreateDbContextAsync();
+        product = await db.Products
+            .Include(p => p.Category)
+            .Include(p => p.Images)
+            .FirstOrDefaultAsync(p => p.Id == Id && p.IsActive);
+
+        selectedImage = AllGalleryImages.FirstOrDefault();
+    }
+
+    private async Task SubmitInquiry()
+    {
+        if (product == null) return;
+        inquiry.ProductId = product.Id;
+        inquiry.CreatedAt = DateTime.UtcNow;
+
+        using var db = await DbFactory.CreateDbContextAsync();
+        db.Inquiries.Add(inquiry);
+        await db.SaveChangesAsync();
+
+        inquiry = new Inquiry();
+        inquirySent = true;
+    }
+
+    public void Dispose() => Loc.OnLanguageChanged -= StateHasChanged;
+}

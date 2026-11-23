@@ -1,0 +1,13 @@
+﻿@rendermode InteractiveServer
+@implements IDisposable
+
+<div class="btn-group" role="group">
+    <button type="button" class="btn lang-btn @(Loc.CurrentLang == "ar" ? "btn-artisan" : "btn-outline-secondary")" @onclick='() => Loc.SetLanguage("ar")'>عربي</button>
+    <button type="button" class="btn lang-btn @(Loc.CurrentLang == "en" ? "btn-artisan" : "btn-outline-secondary")" @onclick='() => Loc.SetLanguage("en")'>EN</button>
+    <button type="button" class="btn lang-btn @(Loc.CurrentLang == "fr" ? "btn-artisan" : "btn-outline-secondary")" @onclick='() => Loc.SetLanguage("fr")'>FR</button>
+</div>
+
+@code {
+    protected override void OnInitialized() => Loc.OnLanguageChanged += StateHasChanged;
+    public void Dispose() => Loc.OnLanguageChanged -= StateHasChanged;
+}

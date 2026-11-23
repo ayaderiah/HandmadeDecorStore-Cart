@@ -1,4 +1,3 @@
-
 using CustomerManagement.Components;
 using CustomerManagement.Data;
 using CustomerManagement.Components.Account;
@@ -14,14 +13,14 @@ builder.Services.AddRazorComponents()
 
 // Customer database
 builder.Services.AddDbContextFactory<CustomerDbContext>(
-    options => options.UseSqlServer(
+    options => options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
 // Identity database
 builder.Services.AddDbContext<IdentityApplicationDbContext>(
-    options => options.UseSqlServer(
+    options => options.UseSqlite(
         builder.Configuration.GetConnectionString(
             "IdentityApplicationDbContext")
     )
@@ -29,16 +28,15 @@ builder.Services.AddDbContext<IdentityApplicationDbContext>(
 
 // Authentication and authorization
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<CustomerManagement.Services.LocalizationService>();
+builder.Services.AddScoped<CustomerManagement.Services.FileUploadService>();
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddScoped<IdentityUserAccessor>();
-
+builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 
-builder.Services.AddScoped<
-    AuthenticationStateProvider,
-    IdentityRevalidatingAuthenticationStateProvider>();
+builder.Services.AddScoped<IdentityRedirectManager>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -69,7 +67,6 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseStaticFiles();
 
 app.UseAuthentication();
@@ -80,14 +77,19 @@ app.UseAntiforgery();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-
 app.MapAdditionalIdentityEndpoints();
-
 
 if (app.Environment.IsDevelopment())
 {
     using (var scope = app.Services.CreateScope())
     {
+        var idDb = scope.ServiceProvider.GetRequiredService<IdentityApplicationDbContext>();
+        await idDb.Database.MigrateAsync();
+
+        var shopFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CustomerDbContext>>();
+        using var shopDb = await shopFactory.CreateDbContextAsync();
+        await shopDb.Database.MigrateAsync();
+
         await RoleSeeder.SeedRolesAsync(
             scope.ServiceProvider,
             app.Configuration);
@@ -95,3 +97,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+
+

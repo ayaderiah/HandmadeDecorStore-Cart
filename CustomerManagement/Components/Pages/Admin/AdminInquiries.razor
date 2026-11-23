@@ -1,0 +1,87 @@
+﻿@page "/admin/inquiries"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@using CustomerManagement.Data
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<CustomerDbContext> DbFactory
+@implements IDisposable
+
+<div class="container py-4" dir="@Loc.Direction">
+    <h3 class="mb-4">@Loc["Inquiries"]</h3>
+
+    <div class="table-responsive">
+        <table class="table table-bordered bg-white align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>@Loc["Products"]</th>
+                    <th>@Loc["YourName"]</th>
+                    <th>@Loc["YourEmail"]</th>
+                    <th>@Loc["YourMessage"]</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in inquiries)
+                {
+                    <tr class="@(item.IsRead ? "" : "table-warning fw-semibold")">
+                        <td>@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@(item.Product != null ? Loc.GetLocalized(item.Product.NameAr, item.Product.NameEn, item.Product.NameFr) : "-")</td>
+                        <td>@item.CustomerName</td>
+                        <td><a href="mailto:@item.CustomerEmail">@item.CustomerEmail</a></td>
+                        <td>@item.Message</td>
+                        <td>
+                            @if (!item.IsRead)
+                            {
+                                <button class="btn btn-sm btn-outline-success me-1" @onclick="() => MarkRead(item.Id)">✓</button>
+                            }
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteInquiry(item.Id)">@Loc["Delete"]</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<Inquiry> inquiries = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Loc.OnLanguageChanged += StateHasChanged;
+        await LoadInquiries();
+    }
+
+    private async Task LoadInquiries()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        inquiries = await db.Inquiries.Include(i => i.Product).OrderByDescending(i => i.CreatedAt).ToListAsync();
+    }
+
+    private async Task MarkRead(int id)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var item = await db.Inquiries.FindAsync(id);
+        if (item != null)
+        {
+            item.IsRead = true;
+            await db.SaveChangesAsync();
+            await LoadInquiries();
+        }
+    }
+
+    private async Task DeleteInquiry(int id)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var item = await db.Inquiries.FindAsync(id);
+        if (item != null)
+        {
+            db.Inquiries.Remove(item);
+            await db.SaveChangesAsync();
+            await LoadInquiries();
+        }
+    }
+
+    public void Dispose() => Loc.OnLanguageChanged -= StateHasChanged;
+}

@@ -1,5 +1,5 @@
-﻿
-using EFCourseApp;
+﻿using EFCourseApp;
+using CustomerManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CustomerManagement.Data
@@ -12,5 +12,9 @@ namespace CustomerManagement.Data
         }
 
         public DbSet<Customer> Customers { get; set; }
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<CustomerManagement.Models.Product> Products { get; set; }
+        public DbSet<ProductImage> ProductImages { get; set; }
+        public DbSet<Inquiry> Inquiries { get; set; }
     }
 }

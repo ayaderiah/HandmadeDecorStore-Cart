@@ -50,7 +50,7 @@
                         <textarea class="form-control" rows="2" @bind="editingProduct.DescriptionFr"></textarea>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">@Loc["Categories"] *</label>
                         <select class="form-select" @bind="editingProduct.CategoryId">
                             <option value="0">-- Select --</option>
@@ -60,16 +60,21 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">@Loc["Price"]</label>
                         <input type="number" step="0.01" class="form-control" @bind="editingProduct.Price" />
                     </div>
-                    <div class="col-md-4 d-flex align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">@Loc.GetLocalized("قيمة الخصم", "Discount", "Remise")</label>
+                        <input type="number" step="0.01" class="form-control" @bind="editingProduct.DiscountAmount" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" id="activeSwitch" @bind="editingProduct.IsActive" />
                             <label class="form-check-label" for="activeSwitch">@Loc["Active"]</label>
                         </div>
                     </div>
+
                     <div class="col-md-4">
                         <label class="form-label">Thumbnail (Replace deletes old)</label>
                         <InputFile OnChange="OnThumbnailSelected" class="form-control" accept="image/*" />
@@ -89,7 +94,9 @@
                                     <div class="position-relative">
                                         <img src="@img.ImagePath" class="rounded border" style="height:60px; width:60px; object-fit:cover;" />
                                         <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 px-1"
-                                                @onclick="() => RemoveDetailImage(img)">×</button>
+                                                @onclick="() => RemoveDetailImage(img)">
+                                            ×
+                                        </button>
                                     </div>
                                 }
                             </div>
@@ -139,11 +146,21 @@
                         </td>
                         <td>@Loc.GetLocalized(p.NameAr, p.NameEn, p.NameFr)</td>
                         <td>@(p.Category != null ? Loc.GetLocalized(p.Category.NameAr, p.Category.NameEn, p.Category.NameFr) : "-")</td>
-                        <td>$@p.Price</td>
+                        <td>
+                            @if (p.IsOnSale)
+                            {
+                                <span class="text-muted text-decoration-line-through me-1">$@p.Price</span>
+                                <span class="text-danger fw-bold">$@p.FinalPrice</span>
+                            }
+                            else
+                            {
+                                <span>$@p.Price</span>
+                            }
+                        </td>
                         <td>
                             <button class="btn btn-sm @(p.IsActive ? "btn-success" : "btn-secondary")"
                                     @onclick="() => ToggleActive(p)">
-                                @(p.IsActive ? Loc["Active"] : Loc["Hidden"])
+                                @(p.IsActive? Loc["Active"] : Loc["Hidden"])
                             </button>
                         </td>
                         <td>
@@ -156,6 +173,7 @@
         </table>
     </div>
 </div>
+
 @code {
     private List<CustomerManagement.Models.Product> products = new();
     private List<Category> categories = new();
@@ -207,6 +225,7 @@
             DescriptionEn = p.DescriptionEn,
             DescriptionFr = p.DescriptionFr,
             Price = p.Price,
+            DiscountAmount = p.DiscountAmount,
             IsActive = p.IsActive,
             ThumbnailPath = p.ThumbnailPath,
             VideoPath = p.VideoPath,
@@ -268,6 +287,7 @@
                     dbProd.DescriptionEn = editingProduct.DescriptionEn;
                     dbProd.DescriptionFr = editingProduct.DescriptionFr;
                     dbProd.Price = editingProduct.Price;
+                    dbProd.DiscountAmount = editingProduct.DiscountAmount;
                     dbProd.IsActive = editingProduct.IsActive;
                     dbProd.CategoryId = editingProduct.CategoryId;
                     dbProd.ThumbnailPath = editingProduct.ThumbnailPath;

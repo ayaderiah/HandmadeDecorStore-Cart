@@ -21,6 +21,15 @@ namespace CustomerManagement.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
 
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal DiscountAmount { get; set; } = 0m;
+
+        [NotMapped]
+        public decimal FinalPrice => Price - DiscountAmount > 0 ? Price - DiscountAmount : 0m;
+
+        [NotMapped]
+        public bool IsOnSale => DiscountAmount > 0;
+
         public bool IsActive { get; set; } = true;
 
         public string? ThumbnailPath { get; set; }

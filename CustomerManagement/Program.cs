@@ -56,6 +56,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(
 builder.Services.AddSingleton<
     IEmailSender<ApplicationUser>,
     IdentityNoOpEmailSender>();
+builder.Services.AddScoped<CustomerManagement.Services.CartService>();
 
 var app = builder.Build();
 

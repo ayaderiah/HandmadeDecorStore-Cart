@@ -12,12 +12,20 @@
             <nav class="d-flex flex-wrap align-items-center gap-3">
                 <a href="" class="text-decoration-none text-dark fw-semibold">@Loc["SiteTitle"]</a>
 
+                <a href="cart" class="btn btn-sm btn-outline-dark fw-semibold">
+                    🛒 @Loc.GetLocalized("السلة", "Cart", "Panier")
+                </a>
+
                 <AuthorizeView Roles="Admin">
                     <Authorized>
                         <a href="admin/products" class="text-decoration-none text-dark fw-semibold">@Loc["Products"]</a>
                         <a href="admin/categories" class="text-decoration-none text-dark fw-semibold">@Loc["Categories"]</a>
                         <a href="admin/inquiries" class="text-decoration-none text-dark fw-semibold">@Loc["Inquiries"]</a>
-                    </Authorized></AuthorizeView><AuthorizeView><Authorized>
+                    </Authorized>
+                </AuthorizeView>
+
+                <AuthorizeView>
+                    <Authorized>
                         <form action="Account/Logout" method="post" class="d-inline">
                             <AntiforgeryToken />
                             <input type="hidden" name="ReturnUrl" value="" />
@@ -49,5 +57,3 @@
     protected override void OnInitialized() => Loc.OnLanguageChanged += StateHasChanged;
     public void Dispose() => Loc.OnLanguageChanged -= StateHasChanged;
 }
-
-
